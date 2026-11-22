@@ -959,10 +959,15 @@ steps.push(()=>{
 steps.push(()=>{
   html(`<h1>Creating your account…</h1><p id="msg">Contacting gift server…</p>
   <div class="pbar"><i id="pb"></i></div><div class="small">Position in queue: <span id="q">1284</span></div>`);
-  let q=1284;
+  let q=1284,zeroAt=0,imag=false;
   const seq=[[0,8,'Contacting gift server…'],[3000,31,`Asking ${NAME}'s friends if ${NAME} deserves it…`],[6000,64,'Removing 2s from everything…'],[9000,99,'Almost there…'],[29000,99,'Still almost there…'],[45000,12,'Oh no. Starting over…'],[54000,100,'Done!']];
-  seq.forEach(([ms,p,m])=>later(()=>{$('#pb').style.width=p+'%';$('#msg').textContent=m;if(m.startsWith('Oh'))q=47},ms));
-  every(()=>{q=Math.max(0,q-Math.floor(Math.random()*40));$('#q').textContent=q},150);
+  seq.forEach(([ms,p,m])=>later(()=>{$('#pb').style.width=p+'%';$('#msg').textContent=m;if(m.startsWith('Oh')){q=47;zeroAt=0;imag=false}},ms));
+  const ri=n=>Math.floor(Math.random()*n);
+  every(()=>{
+    if(imag){const re=ri(1999)-999,im=ri(998)+1;$('#q').textContent=`${re}${ri(2)?'+':'−'}${im}i`;return}
+    q=Math.max(0,q-ri(40));$('#q').textContent=q;
+    if(q>0)zeroAt=0;else if(!zeroAt)zeroAt=Date.now();else if(Date.now()-zeroAt>=5000)imag=true;   // sit at 0 for 5s, then go imaginary
+  },150);
   later(()=>{card.insertAdjacentHTML('beforeend','<button id="pc">Continue</button>');$('#pc').onclick=next},55000);
 });
 
@@ -977,9 +982,15 @@ steps.push(()=>{
     document.body.append(a);a.click();a.remove();
   },1500+i*1200));
   later(fees,Q.has('dev')?15000:600000);
+  let shut=0;   // once every notification has been closed, the throbber only lasts 30 more seconds
+  every(()=>{
+    if(!S.spamDone||document.querySelector('.notif')){shut=0;return}
+    if(!shut)shut=setTimeout(fees,30000);
+  },1000);
 });
 
 function fees(){
+  if(S.feesOn)return;S.feesOn=true;
   const E=n=>'€'+n.toFixed(2);
   const L=[
     ['Account creation fee',30,''],
@@ -1099,6 +1110,16 @@ function donate(){
       const sp=$('#sp').value.trim().toLowerCase();
       const er=t=>dc.querySelector('#err').textContent=t;
       if(!sp)return er('A species is required. Even a slug has one.');
+      if(sp.replace(/[^a-z]/g,'').length<3){
+        const n=S.spShort=(S.spShort||0)+1;
+        const M=['No species is shorter than 3 letters. Try an actual animal.',
+          `"${sp}" is not a species. It is barely a sneeze. Species have at least 3 letters.`,
+          'Spamming the box will not get you through. Species names are longer than that. You are not slipping past this.',
+          `Still ${sp.length} letter${sp.length===1?'':'s'}. We can count, unlike apparently whatever you are.`,
+          'Every time you mash a key, a biologist cries. Enter a real species of 3 or more letters.',
+          `You are spamming a donation form to dodge a $3 donation, ${NAME}. Reflect on that, then type "dog" or something.`];
+        return er(M[Math.min(n-1,M.length-1)]);
+      }
       if(/^(a\s+|an\s+)?(human|person|man|woman|people|homo sapiens?)s?$/.test(sp))return er('Nice try. Humans are the other option.');
       const L=[`A ${sp}. Fascinating. Even a ${sp} would have chipped in $3, and ${sp}s can't even hold a wallet.`,
         `Your entire species is useless, ${NAME}. Evolution looked at the ${sp} and said "that'll do, I guess."`,
@@ -1153,7 +1174,7 @@ const NOTIFS=[
  ['💸','Tax refund','You are owed $4,832.17. Verify your SSN, favourite colour and mother\'s maiden name.'],
  ['🔔','Notification Settings','You have 2,904 unread notifications. Turn off notifications?'],
  ['🛋️','Man finds crypto in couch','Banks hate him. Click to see how.'],
- ['😘','Chloe','r u up'],
+ ['😘','Chloe',`heyyy ${NAME}~~ r u up`],
  ['⛅','Weather alert','It is currently weather. Stay tuned.'],
  ['🧠','System','Your RAM is lonely. Download more RAM now.'],
  ['🎮','Free Robux','Your Robux generator is ready! Complete 5 surveys to continue.'],
@@ -1163,17 +1184,18 @@ const NOTIFS=[
  ['🧺','Mystery shopper wanted','Earn $5000/week folding towels from home!'],
  ['⚖️','Have you been in an accident?','You may be entitled to compensation, even if you don\'t remember it.'],
  ['🤖','Verify you are human','Please verify you are human by sending $5 to a stranger.'],
- ['🖱️','ALERT','Your mouse cursor has been detected. Please surrender it.'],
+ ['🖱️','ALERT','Your mouse cursor has been detected. Please dispose.'],
  ['🐕','Crypto King','DOGE is up 4000% in the last 4 seconds. Buy now.'],
  ['😢','Tiffany','im lonely and my webcam is broken, pls help'],
  ['🍪','Cookie Clicker Premium','Your cookies are expiring. Renew for $29.99/mo.'],
+ ['⚠️','ATTENTION!','Long term insertion of vibrator may lead to side effects. Please remove immediately.'],
  ['📰','Scientists baffled','This man is not using our sponsor. Click to find out why.'],
  ['🎡','Lucky Spin','You\'ve won a free spin! (You haven\'t. Spin anyway.)'],
  ['📶','Wifi Booster','Boost your wifi by 900% using this one weird router.'],
  ['🌭','Hot dogs near you','Sausage deals in your area. Act now!'],
- ['🚗','FINAL NOTICE','Your car\'s extended warranty has expired. Which car? Yes.'],
+ ['🚗','FINAL NOTICE','Your car\'s extended warranty has went flaccid.'],
  ['💰','Pharmacy Pete','Your discount has been loaded: save 90% on regret.'],
- ['👤','1 new friend request','From a man named "Definitely Not A Scammer".'],
+ ['👤','1 new friend request','Kung Pao Chicken. Click to view request.'],
  ['⭐','App Store','Rate us 5 stars to unlock the next notification.'],
  ['📁','Download complete','Setup.exe.exe.exe.zip.apk (4 GB)'],
  ['🔥','Jennifer','wanna see something crazy? (link expires in 0:03)'],
@@ -1181,15 +1203,15 @@ const NOTIFS=[
  ['🚔','Government Agency','You are under arrest. Please pay in gift cards. Thank you.'],
  ['🎉','Congrats!','You won a free "Congrats!"'],
  ['🌐','Your browser is outdated','By 14 years. Update now.'],
- ['🏦','PayPai','Your account has been limited. Please click the suspicious link below.'],
+ ['🏦','PayPai','Your account has been limited. Please click the link below.'],
  ['🥟','Hot Pocket Rewards','You have 1,284 unredeemed Hot Pockets.'],
  ['💪','Lose 40 lbs by tomorrow','One tiny pill. (Minor lawsuit not included.)'],
- ['☎️','Mike (Windows Technical Support)','I am calling about your computer\'s problem. Please pick up.'],
+ ['☎️','Amir (Windows Technical Support)','I am calling about your computer\'s problem. Please pick up.'],
  ['🍍','LOL','Click to see what this man did with a pineapple'],
  ['🔮','Your horoscope','A stranger will message you. Do not reply. Reply.'],
  ['🐸','Free ringtone!!!','Your free ringtone "Crazy Frog" is ready.'],
- ['🎟️','Mega Millions Official (not fake)','You have been selected to win. Send us your bank details to win.'],
- ['🎁','GiftPortal','Your gift is on its way. Estimated arrival: never.']
+ ['🎟️','Mega Millions Official (not fake)','You have been selected to win. Please mail shipping fee in steam giftcards.'],
+ ['🎁','GiftPortal','Your gift is on its way.']
 ];
 const CENTER=[
  ['🌍','Raw Earth Foundation','We are a part of the Raw earth foundation. We believe in the quality of products, and the earth core sure as fuck is not medium rare like we wanted. #RawMyAss'],
@@ -1199,32 +1221,21 @@ const CENTER=[
  ['🍟','McDonalds#429288 Australia','New prostitution positions available at McDonalds#429288 Australia'],
  ['🎪','Event','The KKK and Hitler has declared clan wars!'],
  ['🚨','Neighbourhood Alert','Local rapist seeking refuge'],
- ['🏦','Your bank','Your account has been sold to a man named Greg. Greg says hi.'],
+ ['🏦','Your bank','Your account has been auctioned out to GEORGE due to inactivity.'],
+ ['🦊','Furry convention','Continue your application! (82%)'],
  ['🚑','Local hospital','Your kidney is available for pickup. Please stop leaving it in the lobby.'],
  ['🐔','KFC Rewards','Your 3 free chickens have escaped. Reward points deducted.'],
- ['🕯️','Unknown number','We know what you did at 3:47am last Tuesday. Reply YES to confirm it was you.'],
- ['🧾','IRS (probably)','You owe 4 bitcoins and one (1) cousin. Pay within 10 minutes.'],
+ ['🕯️','Unknown number','Stop touching my husband inappropriately.'],
+ ['🧾','IRS: Past due!','You owe 4 bitcoins and one (1) cousin. Pay within 2 business smiles.'],
  ['👶','Parenting Weekly','Congratulations! You are 9 weeks pregnant. Terms apply.'],
- ['☠️','Antivirus Plus','Your computer has 14,000 viruses. 13,998 are Mohammad. Click to remove Mohammad.'],
- ['🙏','The Government','Please stop. Signed, everyone.'],
+ ['☠️','Antivirus Plus','dsRNA viruses and retrovirusX have infected your computer. Click to vaccinate'],
+ ['🙏','Donald Trump','Pls come back to me...'],
 ];
-function spam(){
-  const box=document.createElement('div');box.className='nots';document.body.append(box);
-  const cols=Array.from({length:Math.max(1,Math.min(3,Math.floor(innerWidth/350)))},()=>{const c=document.createElement('div');c.className='ncol';box.append(c);return c});
-  const L=NOTIFS.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(p=>p[1]).slice(0,40);
-  let i=0;
-  const id=setInterval(()=>{
-    if(i>=L.length)return clearInterval(id);
-    const [ic,t,b]=L[i++],n=document.createElement('div');
-    n.className='notif';
-    n.innerHTML='<div class="ni"></div><div><b></b><span></span></div><button class="nx">✕</button>';
-    n.querySelector('.ni').textContent=ic;n.querySelector('b').textContent=t;n.querySelector('span').textContent=b;
-    n.querySelector('.nx').onclick=()=>n.remove();
-    cols[Math.floor(Math.random()*cols.length)].prepend(n);
-  },140);
+// centre notifications: the countdown starts when the page loads, one every 90-120s in order
+{
   let k=0;
-  const cid=setInterval(()=>{
-    if(k>=CENTER.length)return clearInterval(cid);
+  const showC=()=>{
+    if(k>=CENTER.length)return;
     const [ic,t,b]=CENTER[k++],n=document.createElement('div');
     n.className='notif cnotif';
     n.innerHTML='<div class="ni"></div><div><b></b><span></span></div><button class="nx">✕</button>';
@@ -1232,7 +1243,24 @@ function spam(){
     n.querySelector('.nx').onclick=()=>n.remove();
     n.style.marginTop=(k*6)+'px';n.style.marginLeft=(k*6)+'px';
     document.body.append(n);
-  },210000);
+    setTimeout(showC,90000+Math.random()*30000);
+  };
+  setTimeout(showC,90000+Math.random()*30000);
+}
+function spam(){
+  const box=document.createElement('div');box.className='nots';document.body.append(box);
+  const cols=Array.from({length:Math.max(1,Math.min(3,Math.floor(innerWidth/350)))},()=>{const c=document.createElement('div');c.className='ncol';box.append(c);return c});
+  const L=NOTIFS.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(p=>p[1]).slice(0,40);
+  let i=0;
+  const id=setInterval(()=>{
+    if(i>=L.length){S.spamDone=true;return clearInterval(id)}
+    const [ic,t,b]=L[i++],n=document.createElement('div');
+    n.className='notif';
+    n.innerHTML='<div class="ni"></div><div><b></b><span></span></div><button class="nx">✕</button>';
+    n.querySelector('.ni').textContent=ic;n.querySelector('b').textContent=t;n.querySelector('span').textContent=b;
+    n.querySelector('.nx').onclick=()=>n.remove();
+    cols[Math.floor(Math.random()*cols.length)].prepend(n);
+  },140);
 }
 
 // ---------- TOS comprehension quiz (2 min after the first lootbox roll, repeats until passed) ----------
